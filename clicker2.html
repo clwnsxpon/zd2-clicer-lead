@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>clicer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: white;
+            color: black;
+            margin-top: 20px;
+        }
+        p {
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        button {
+            font-size: 16px;
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: greenyellow;
+            color: white;
+        }
+        #buy { background-color: grey; }
+        #stop { background-color: orangered; }
+        #reset { background-color: purple; }
+        #kiol { color: black; }
+
+        
+        #ranking {
+            margin: 20px auto; 
+            border-collapse: collapse;
+            background-color:darkblue;
+            color: white;
+            font-size: 18px;
+            min-width: 400px;
+        }
+        #ranking th, #ranking td {
+            border: 1px solid white;
+            padding: 8px 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<p id="timer">Czas: 20</p>
+<p id="score">Wynik: 0</p>
+<p id="kiol"></p>
+<button id="start">Start</button>
+<button id="stop">Stop</button>
+<button id="reset">Reset</button>
+<button id="plus">+1</button>
+<button id="minus">-1</button>
+<button id="buy">Kup auto-klikacza (20)</button>
+
+<hr>
+<h2>Zapisz wynik</h2>
+<input type="text" id="nickname" placeholder="Twój nick">
+<button id="saveScore">Zapisz</button>
+
+<h2>Ranking</h2>
+<table id="ranking" border ="1">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Nick</th>
+            <th>Wynik</th>
+            <th>?</th>
+        </tr>
+    </thead>
+    <tbody id="rankingBody"></tbody>
+</table>
+
+<script>
+let score = 0;
+let countdown = 20;
+let gameTimer = null;
+let autoClicks = 0;
+let autoIntervals = [];
+let ranking = [];
+
+const scoreDisplay = document.getElementById('score');
+const timerDisplay = document.getElementById('timer');
+const messageDisplay = document.getElementById('kiol');
+const btnAdd = document.getElementById('plus');
+const btnSUB = document.getElementById('minus');
+const btnAuto = document.getElementById('buy');
+const btnStart = document.getElementById('start');
+const btnStop = document.getElementById('stop');
+const btnReset = document.getElementById('reset');
+const inputNick = document.getElementById('nickname');
+const btnSave = document.getElementById('saveScore');
+const rankingBody = document.getElementById('rankingBody');
+const Nick = document.getElementById('nick');
+
+function refreshUI() {
+    scoreDisplay.textContent = 'Wynik: ' + score;
+    if(score >= 50) messageDisplay.textContent = 'wow 50 punktow';
+    else if(score >= 10) messageDisplay.textContent = 'super masz 10 punktow';
+    else messageDisplay.textContent = '';
+}
+
+function randomizeColor(button) {
+    button.style.backgroundColor = `hsl(${Math.random()*360} 70%, 50%)`;
+}
+
+btnAdd.addEventListener('click', ()=>{
+    if(!gameTimer) return;
+    score++;
+    randomizeColor(btnAdd);
+    refreshUI();
+});
+btnSUB.addEventListener('click', ()=> {
+    if(!gameTimer) return;  
+    score--;
+    randomizeColor(btnSUB);
+    refreshUI();
+ });
+
+
+btnAuto.addEventListener('click', ()=>{
+    if(score >= 20) {
+        score -= 20;
+        autoClicks++;
+        refreshUI();
+        messageDisplay.textContent = `Kupiono auto-klikera Masz: ${autoClicks}`;
+        if(gameTimer){
+            let interval = setInterval(()=>{
+                if(gameTimer) { score++; refreshUI(); }
+            },1000);
+            autoIntervals.push(interval);
+        }
+    } else {
+        messageDisplay.textContent = "Nie masz punktow";
+    }
+});
+
+btnStart.addEventListener('click', ()=>{
+    if(gameTimer) return;
+    startCountdown();
+    messageDisplay.textContent = 'Gra rozpoczeta';
+});
+
+btnStop.addEventListener('click', ()=>{
+    stopCountdown();
+    messageDisplay.textContent = "Gra zatrzymana";
+});
+
+btnReset.addEventListener('click', ()=>{
+    stopCountdown();
+    score=0;
+    countdown=20;
+    autoClicks=0;
+    autoIntervals.forEach(i=>clearInterval(i));
+    autoIntervals=[];
+    refreshUI();
+    timerDisplay.textContent = 'Czas:' + countdown;
+    messageDisplay.textContent = '';
+});
+
+function startCountdown(){
+    if(gameTimer) return;
+    timerDisplay.textContent = 'Czas:' + countdown;
+    gameTimer = setInterval(()=>{
+        countdown--;
+        timerDisplay.textContent = 'Czas:' + countdown;
+        if(countdown<=0){
+            stopCountdown();
+            messageDisplay.textContent = "Koniec gry Twoj wynik: "+score;
+        }
+    },1000);
+}
+
+function stopCountdown(){
+    clearInterval(gameTimer);
+    gameTimer=null;
+}
+
+
+btnSave.addEventListener('click', ()=>{
+    const nick = inputNick.value.trim();
+    ranking.push({nick: nick, score: score, autoClicks: autoClicks});
+    ranking.sort((a,b)=>a.score-b.score);
+    renderRanking();
+});
+
+function renderRanking(){
+    rankingBody.innerHTML='';
+    ranking.forEach((item,index)=>{ 
+        const tr = document.createElement('tr');
+        tr.innerHTML =  `<td>${index+1}</td>
+                        <td>${item.nick}</td>
+                        <td>${item.score}</td>
+                        <td>?</td>`;
+
+        tr.children[3].addEventListener('click', ()=>{
+            alert(`AutoKlikacze: ${item.autoClicks}`);
+        });
+        rankingBody.appendChild(tr);
+    });
+}
+
+</script>
+</body>
+</html>
